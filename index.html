@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOCKSHEET // Freight-Bay Scheduling &amp; Pallet-Routing Optimizer</title>
+  <style>
+    :root {
+      --stock: #F5F4EF;
+      --stock-alt: #EAE8E0;
+      --stock-dark: #DDDAD0;
+      --ink: #141414;
+      --ink-muted: #525049;
+      --safety: #F2B705;
+      --vermilion: #D9381E;
+      --font-display: "Barlow Condensed", "Oswald", "Bahnschrift Condensed", "DIN Condensed", "Arial Narrow", sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", "Consolas", "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--stock);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink);
+      border-radius: 0;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--stock);
+      border: 1.5px solid var(--ink);
+      padding: 6px 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      transition: background-color 0.08s linear, color 0.08s linear;
+    }
+
+    button:hover {
+      background: var(--ink);
+      color: var(--stock);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 1px;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      min-height: 100vh;
+      border: 2px solid var(--ink);
+      margin: 8px;
+      background: var(--stock);
+    }
+
+    /* TOP MASTHEAD */
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.3fr) repeat(4, minmax(120px, 0.7fr)) auto;
+      border-bottom: 2px solid var(--ink);
+      background: var(--stock);
+    }
+
+    .brand-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-right: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: var(--stock);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 0.95;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--safety);
+      margin-top: 3px;
+      text-transform: uppercase;
+    }
+
+    .kpi-cell {
+      padding: 8px 12px;
+      border-right: 1px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--stock);
+    }
+
+    .kpi-cell.is-alert {
+      background: var(--vermilion);
+      color: var(--stock);
+    }
+
+    .kpi-cell.is-alert .kpi-label {
+      color: var(--stock);
+    }
+
+    .kpi-cell.is-saved {
+      background: var(--safety);
+      color: var(--ink);
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      margin-top: 2px;
+    }
+
+    .kpi-meta {
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .action-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--stock-alt);
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--safety);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      padding: 9px 14px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary:hover {
+      background: var(--ink);
+      color: var(--safety);
+    }
+
+    .btn-danger {
+      border-color: var(--vermilion);
+      color: var(--vermilion);
+    }
+
+    .btn-danger:hover {
+      background: var(--vermilion);
+      color: var(--stock);
+    }
+
+    /* STATUS TICKER / ROUTING LOG BAR */
+    .status-strip {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      border-bottom: 1.5px solid var(--ink);
+      background: var(--stock-alt);
+      font-size: 11px;
+    }
+
+    .status-badge {
+      background: var(--ink);
+      color: var(--safety);
+      padding: 5px 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-right: 1px solid var(--ink);
+    }
+
+    .status-badge.is-error {
+      background: var(--vermilion);
+      color: var(--stock);
+    }
+
+    .status-msg {
+      padding: 5px 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shift-clock {
+      padding: 5px 12px;
+      border-left: 1px solid var(--ink);
+      font-weight: 700;
+      background: var(--stock);
+    }
+
+    /* MAIN WORKSPACE GRID */
+    .workspace {
+      display: grid;
+      grid-template-columns: 330px 1fr 370px;
+      min-height: 620px;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .panel-left {
+      border-right: 2px solid var(--ink);
+      background: var(--stock);
+    }
+
+    .panel-center {
+      border-right: 2px solid var(--ink);
+      background: var(--stock);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .panel-right {
+      background: var(--stock-alt);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1.5px solid var(--ink);
+      background: var(--stock-dark);
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .panel-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 1px solid var(--ink);
+      background: var(--stock);
+      text-transform: uppercase;
+    }
+
+    /* QUEUE FILTERS & MANIFEST CARDS */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .filter-btn {
+      border: none;
+      border-right: 1px solid var(--ink);
+      padding: 6px 4px;
+      font-size: 10px;
+      background: var(--stock-alt);
+    }
+
+    .filter-btn:last-child {
+      border-right: none;
+    }
+
+    .filter-btn.is-active {
+      background: var(--ink);
+      color: var(--safety);
+    }
+
+    .queue-hint {
+      padding: 6px 10px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      border-bottom: 1px dashed var(--ink);
+      background: var(--stock);
+    }
+
+    .manifest-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      max-height: 670px;
+    }
+
+    .manifest-card {
+      border: 1.5px solid var(--ink);
+      background: var(--stock);
+      padding: 8px;
+      cursor: grab;
+      position: relative;
+      transition: background-color 0.08s linear;
+    }
+
+    .manifest-card:hover {
+      background: var(--stock-alt);
+    }
+
+    .manifest-card.is-dragging {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    .manifest-card.is-urgent {
+      border-left: 6px solid var(--vermilion);
+    }
+
+    .manifest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+
+    .truck-id {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border: 1px solid var(--ink);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-reefer {
+      background: var(--ink);
+      color: var(--safety);
+    }
+
+    .badge-ambient {
+      background: var(--stock-alt);
+      color: var(--ink);
+    }
+
+    .badge-urgent {
+      background: var(--vermilion);
+      color: var(--stock);
+      border-color: var(--vermilion);
+    }
+
+    .manifest-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 8px;
+      font-size: 11px;
+      margin-bottom: 7px;
+    }
+
+    .manifest-field span {
+      color: var(--ink-muted);
+      font-size: 9px;
+      display: block;
+      text-transform: uppercase;
+    }
+
+    .manifest-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px dashed var(--ink);
+      padding-top: 6px;
+      gap: 6px;
+    }
+
+    .btn-assign {
+      background: var(--safety);
+      border: 1.5px solid var(--ink);
+      padding: 4px 8px;
+      font-size: 10px;
+      flex: 1;
+    }
+
+    .btn-assign:hover {
+      background: var(--ink);
+      color: var(--safety);
+    }
+
+    .queue-empty {
+      border: 1.5px dashed var(--ink);
+      padding: 20px 12px;
+      text-align: center;
+      color: var(--ink-muted);
+      background: var(--stock-alt);
+    }
+
+    /* CENTER: GANTT TIMELINE */
+    .gantt-wrap {
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--stock);
+    }
+
+    .gantt-header {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      border-bottom: 2px solid var(--ink);
+      background: var(--stock-alt);
+      min-width: 780px;
+    }
+
+    .gantt-corner {
+      padding: 6px 10px;
+      border-right: 1.5px solid var(--ink);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .time-ruler {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      position: relative;
+    }
+
+    .time-tick {
+      border-right: 1px solid var(--ink);
+      padding: 6px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      position: relative;
+    }
+
+    .time-tick:last-child {
+      border-right: none;
+    }
+
+    .time-tick::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      height: 5px;
+      border-left: 1px solid var(--ink-muted);
+    }
+
+    .gantt-body {
+      display: flex;
+      flex-direction: column;
+      min-width: 780px;
+    }
+
+    .bay-row {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      border-bottom: 1.5px solid var(--ink);
+      min-height: 78px;
+      background: var(--stock);
+    }
+
+    .bay-row.is-selected {
+      background: #EFECE1;
+    }
+
+    .bay-row.drop-compatible {
+      outline: 2px solid var(--safety);
+      outline-offset: -2px;
+      background: #FBF4DB;
+    }
+
+    .bay-row.drop-incompatible {
+      background: #F9E3DF;
+    }
+
+    .bay-meta {
+      padding: 7px 10px;
+      border-right: 1.5px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .bay-meta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bay-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .bay-stats {
+      font-size: 10px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .bay-flt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      gap: 4px;
+    }
+
+    .flt-toggle {
+      font-size: 9px;
+      padding: 2px 5px;
+      border: 1px solid var(--ink);
+      background: var(--stock);
+    }
+
+    .flt-toggle.is-offline {
+      background: var(--vermilion);
+      color: var(--stock);
+      border-color: var(--ink);
+    }
+
+    .bay-track {
+      position: relative;
+      background-image: linear-gradient(to right, rgba(20, 20, 20, 0.14) 1px, transparent 1px),
+                        linear-gradient(to right, rgba(20, 20, 20, 0.05) 1px, transparent 1px);
+      background-size: calc(100% / 12) 100%, calc(100% / 24) 100%;
+      overflow: hidden;
+    }
+
+    .now-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--vermilion);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .now-label {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      background: var(--vermilion);
+      color: var(--stock);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 4px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* GANTT SCHEDULED BLOCKS */
+    .gantt-block {
+      position: absolute;
+      top: 6px;
+      height: calc(100% - 12px);
+      border: 1.5px solid var(--ink);
+      background: var(--stock-alt);
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: grab;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .gantt-block.is-reefer {
+      background: var(--ink);
+      color: var(--stock);
+    }
+
+    .gantt-block.is-reefer .block-sub {
+      color: var(--safety);
+    }
+
+    .gantt-block.is-selected {
+      outline: 2px solid var(--safety);
+      outline-offset: 1px;
+      z-index: 7;
+    }
+
+    .gantt-block.is-conflict {
+      background: var(--vermilion) !important;
+      color: var(--stock) !important;
+      border: 2px solid var(--ink);
+      z-index: 8;
+    }
+
+    .gantt-block.is-conflict .block-sub {
+      color: var(--stock) !important;
+    }
+
+    .block-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .block-sub {
+      font-size: 9px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conflict-stripe {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(217, 56, 30, 0.38),
+        rgba(217, 56, 30, 0.38) 5px,
+        rgba(245, 244, 239, 0.35) 5px,
+        rgba(245, 244, 239, 0.35) 10px
+      );
+      border: 1px dashed var(--vermilion);
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    /* FORKLIFT POOL + INSPECTOR FOOTER IN CENTER PANEL */
+    .center-bottom {
+      border-top: 2px solid var(--ink);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--stock-alt);
+    }
+
+    .sub-box {
+      padding: 8px 12px;
+      border-right: 1.5px solid var(--ink);
+    }
+
+    .sub-box:last-child {
+      border-right: none;
+    }
+
+    .sub-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .flt-bars {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 3px;
+      height: 44px;
+      align-items: end;
+      border-bottom: 1.5px solid var(--ink);
+      padding-bottom: 2px;
+    }
+
+    .flt-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+    }
+
+    .flt-bar-fill {
+      width: 100%;
+      background: var(--ink);
+      min-height: 2px;
+    }
+
+    .flt-bar-fill.is-high {
+      background: var(--safety);
+      border: 1px solid var(--ink);
+    }
+
+    .flt-bar-fill.is-over {
+      background: var(--vermilion);
+    }
+
+    .flt-bar-lbl {
+      font-size: 8px;
+      margin-top: 2px;
+    }
+
+    .inspector-empty {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .inspector-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    /* RIGHT PANEL: THERMAL DISPATCH TICKET */
+    .bay-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .bay-tab {
+      border: none;
+      border-right: 1px solid var(--ink);
+      padding: 6px 2px;
+      font-size: 10px;
+      background: var(--stock);
+    }
+
+    .bay-tab:last-child {
+      border-right: none;
+    }
+
+    .bay-tab.is-active {
+      background: var(--ink);
+      color: var(--safety);
+    }
+
+    .bay-tab.has-conflict {
+      border-bottom: 3px solid var(--vermilion);
+    }
+
+    .ticket-stage {
+      padding: 12px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .thermal-ticket {
+      background: var(--stock);
+      border: 2px solid var(--ink);
+      position: relative;
+    }
+
+    .perf-edge {
+      width: 100%;
+      height: 8px;
+      display: block;
+      background: var(--stock-alt);
+    }
+
+    .ticket-inner {
+      padding: 10px 12px;
+    }
+
+    .ticket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+
+    .ticket-bay {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: 0.04em;
+    }
+
+    .ticket-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .ticket-cell {
+      padding: 4px 6px;
+      border-right: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      font-size: 10px;
+    }
+
+    .ticket-cell:nth-child(2n) {
+      border-right: none;
+    }
+
+    .ticket-cell:nth-last-child(-n+2) {
+      border-bottom: none;
+    }
+
+    .ticket-cell strong {
+      display: block;
+      font-size: 11px;
+    }
+
+    .ticket-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      margin-bottom: 8px;
+    }
+
+    .ticket-table th, .ticket-table td {
+      border: 1px solid var(--ink);
+      padding: 4px;
+      text-align: left;
+    }
+
+    .ticket-table th {
+      background: var(--ink);
+      color: var(--stock);
+      font-size: 9px;
+      text-transform: uppercase;
+    }
+
+    .ticket-barcode-box {
+      border-top: 1.5px dashed var(--ink);
+      padding-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .barcode-caption {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-align: center;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+
+    .ticket-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    /* FOOTER */
+    .footer-bar {
+      border-top: 1.5px solid var(--ink);
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      background: var(--stock-dark);
+      color: var(--ink-muted);
+    }
+
+    /* MODAL FOR NEW MANIFEST */
+    dialog.manifest-dialog {
+      border: 2px solid var(--ink);
+      background: var(--stock);
+      padding: 0;
+      width: min(440px, 94vw);
+      color: var(--ink);
+    }
+
+    dialog.manifest-dialog::backdrop {
+      background: rgba(20, 20, 20, 0.55);
+    }
+
+    .dialog-head {
+      background: var(--ink);
+      color: var(--safety);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .dialog-body {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .form-field label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .form-field input, .form-field select {
+      border: 1.5px solid var(--ink);
+      background: var(--stock);
+      padding: 6px;
+    }
+
+    .dialog-foot {
+      padding: 10px 12px;
+      border-top: 1.5px solid var(--ink);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--stock-alt);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1220px) {
+      .workspace {
+        grid-template-columns: 300px 1fr;
+      }
+      .panel-right {
+        grid-column: 1 / -1;
+        border-top: 2px solid var(--ink);
+      }
+      .masthead {
+        grid-template-columns: 1fr repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 780px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .panel-left, .panel-center {
+        border-right: none;
+        border-bottom: 2px solid var(--ink);
+      }
+      .center-bottom {
+        grid-template-columns: 1fr;
+      }
+      .sub-box {
+        border-right: none;
+        border-bottom: 1.5px solid var(--ink);
+      }
+    }
+
+    /* THERMAL PRINT STYLES */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #thermalTicketPrintArea, #thermalTicketPrintArea * {
+        visibility: visible;
+      }
+      #thermalTicketPrintArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 96mm;
+        border: 2px solid #141414;
+        background: #FFFFFF;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 00 // MASTHEAD & LIVE TELEMETRY -->
+    <header class="masthead">
+      <div class="brand-cell">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <rect x="1" y="1" width="34" height="34" fill="#F2B705" stroke="#F5F4EF" stroke-width="1.5" />
+          <rect x="5" y="7" width="16" height="12" fill="#141414" />
+          <path d="M21 11h7l4 5v3h-11z" fill="#141414" />
+          <rect x="5" y="22" width="26" height="3" fill="#141414" />
+          <rect x="7" y="27" width="4" height="4" fill="#D9381E" />
+          <rect x="24" y="27" width="4" height="4" fill="#141414" />
+        </svg>
+        <div>
+          <div class="brand-title">DOCKSHEET</div>
+          <div class="brand-sub">DEPOT-04 // FFM-OST FREIGHT DISPATCH</div>
+        </div>
+      </div>
+
+      <div class="kpi-cell">
+        <span class="kpi-label">01 // ASSIGNED BAYS</span>
+        <span class="kpi-value" id="kpiAssigned">0 / 0</span>
+        <span class="kpi-meta" id="kpiQueueCount">0 IN QUEUE</span>
+      </div>
+
+      <div class="kpi-cell" id="kpiConflictBox">
+        <span class="kpi-label">02 // BOTTLENECKS</span>
+        <span class="kpi-value" id="kpiConflicts">0</span>
+        <span class="kpi-meta" id="kpiConflictMeta">CLEAR SCHEDULE</span>
+      </div>
+
+      <div class="kpi-cell">
+        <span class="kpi-label">03 // FORKLIFT POOL</span>
+        <span class="kpi-value" id="kpiForklifts">0 / 5</span>
+        <span class="kpi-meta" id="kpiForkliftMeta">PEAK CONCURRENCY</span>
+      </div>
+
+      <div class="kpi-cell is-saved">
+        <span class="kpi-label">04 // TURNAROUND SAVED</span>
+        <span class="kpi-value" id="kpiSaved">+0 MIN</span>
+        <span class="kpi-meta" id="kpiSavedMeta">RUN AUTO-BALANCE</span>
+      </div>
+
+      <div class="action-cell">
+        <button type="button" class="btn-primary" id="btnAutoBalance" title="Resolve overlapping arrivals and route queued freight to lowest-idle compatible bays">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M9 1L2 9h5l-1 6 8-8H9z" fill="currentColor" />
+          </svg>
+          AUTO-BALANCE QUEUE
+        </button>
+        <button type="button" id="btnNewManifest">+ NEW MANIFEST</button>
+        <button type="button" id="btnResetShift">↺ RESET SHIFT</button>
+      </div>
+    </header>
+
+    <!-- STATUS STRIP -->
+    <div class="status-strip" role="status" aria-live="polite">
+      <div class="status-badge" id="statusBadge">DISPATCH READY</div>
+      <div class="status-msg" id="statusMessage">Drag or click an incoming manifest to auto-assign the lowest-idle compatible bay, or run AUTO-BALANCE QUEUE to resolve overlaps.</div>
+      <div class="shift-clock">SHIFT 06:00–18:00 // NOW 08:15</div>
+    </div>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT: INCOMING MANIFEST QUEUE -->
+      <section class="panel panel-left" aria-label="Incoming Freight Manifests">
+        <div class="panel-header">
+          <h2 class="panel-title">01 // INCOMING QUEUE</h2>
+          <span class="panel-tag" id="queueBadge">0 MANIFESTS</span>
+        </div>
+        <div class="filter-bar" role="tablist" aria-label="Filter incoming manifests">
+          <button type="button" class="filter-btn is-active" data-filter="ALL">ALL</button>
+          <button type="button" class="filter-btn" data-filter="REEFER">REEFER</button>
+          <button type="button" class="filter-btn" data-filter="AMBIENT">AMBIENT</button>
+          <button type="button" class="filter-btn" data-filter="URGENT">PRIORITY</button>
+        </div>
+        <div class="queue-hint">
+          CLICK CARD OR DRAG ONTO BAY ROW TO ROUTE BY REFRIGERATION &amp; FORKLIFT STATE
+        </div>
+        <div class="manifest-list" id="manifestQueueList"></div>
+      </section>
+
+      <!-- CENTER: 6-BAY GANTT TIMELINE -->
+      <section class="panel panel-center" aria-label="6-Bay Dock Gantt Timeline">
+        <div class="panel-header">
+          <h2 class="panel-title">02 // 6-BAY DOCK TIMELINE (06:00 – 18:00)</h2>
+          <span class="panel-tag">LOWEST-IDLE + REEFER + FLT ROUTING</span>
+        </div>
+
+        <div class="gantt-wrap">
+          <div class="gantt-header">
+            <div class="gantt-corner">
+              <span>BAY / SPEC / FLT</span>
+              <span style="color: var(--ink-muted); font-size: 9px;">CLICK BAY FOR TICKET</span>
+            </div>
+            <div class="time-ruler" id="timeRuler"></div>
+          </div>
+          <div class="gantt-body" id="ganttBody"></div>
+        </div>
+
+        <div class="center-bottom">
+          <div class="sub-box">
+            <div class="sub-title">
+              <span>DEPOT FORKLIFT POOL LOAD (MAX 5 UNITS)</span>
+              <span id="fltPeakTag" class="panel-tag">PEAK: 0/5</span>
+            </div>
+            <div class="flt-bars" id="fltPoolChart"></div>
+          </div>
+          <div class="sub-box">
+            <div class="sub-title">
+              <span>SELECTED BLOCK INSPECTOR</span>
+              <span id="inspectorTag" class="panel-tag">NONE</span>
+            </div>
+            <div id="blockInspector" class="inspector-empty">
+              Click any scheduled truck block on the Gantt timeline to shift time, unassign to queue, or inspect pallet zone.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: THERMAL DISPATCH TICKET GENERATOR -->
+      <aside class="panel panel-right" aria-label="Thermal Dispatch Ticket Generator">
+        <div class="panel-header">
+          <h2 class="panel-title">03 // THERMAL DISPATCH TICKET</h2>
+          <span class="panel-tag">DIN-A6 / 80MM</span>
+        </div>
+        <div class="bay-tabs" id="bayTicketTabs"></div>
+        <div class="ticket-stage">
+          <div class="thermal-ticket" id="thermalTicketPrintArea">
+            <!-- SVG Perforation Edge Top -->
+            <svg class="perf-edge" viewBox="0 0 340 8" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,8 L8,0 L16,8 L24,0 L32,8 L40,0 L48,8 L56,0 L64,8 L72,0 L80,8 L88,0 L96,8 L104,0 L112,8 L120,0 L128,8 L136,0 L144,8 L152,0 L160,8 L168,0 L176,8 L184,0 L192,8 L200,0 L208,8 L216,0 L224,8 L232,0 L240,8 L248,0 L256,8 L264,0 L272,8 L280,0 L288,8 L296,0 L304,8 L312,0 L320,8 L328,0 L336,8 L340,4 L340,8 Z" fill="#F5F4EF" stroke="#141414" stroke-width="0.6" />
+            </svg>
+            <div class="ticket-inner" id="thermalTicketContent"></div>
+            <!-- SVG Perforation Edge Bottom -->
+            <svg class="perf-edge" viewBox="0 0 340 8" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,0 L8,8 L16,0 L24,8 L32,0 L40,8 L48,0 L56,8 L64,0 L72,8 L80,0 L88,8 L96,0 L104,8 L112,0 L120,8 L128,0 L136,8 L144,0 L152,8 L160,0 L168,8 L176,0 L184,8 L192,0 L200,8 L208,0 L216,8 L224,0 L232,8 L240,0 L248,8 L256,0 L264,8 L272,0 L280,8 L288,0 L296,8 L304,0 L312,8 L320,0 L328,8 L336,0 L340,4 L340,0 Z" fill="#F5F4EF" stroke="#141414" stroke-width="0.6" />
+            </svg>
+          </div>
+          <div class="ticket-actions no-print">
+            <button type="button" class="btn-primary" id="btnPrintTicket">
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 1h8v4H4V1zm-2 5h12v6h-2v3H4v-3H2V6zm3 4v4h6v-4H5z" fill="currentColor" />
+              </svg>
+              PRINT THERMAL TICKET
+            </button>
+            <button type="button" id="btnNextBayTicket">NEXT BAY →</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer-bar">
+      <span>DOCKSHEET // ZERO-DEPENDENCY LOCAL DISPATCH ENGINE // DIN-676 INDUSTRIAL MANIFEST STANDARD</span>
+      <span id="footerSummary">6 BAYS ACTIVE // MAX DEPOT FORKLIFTS: 5</span>
+    </footer>
+  </div>
+
+  <!-- NEW MANIFEST MODAL -->
+  <dialog class="manifest-dialog" id="newManifestDialog">
+    <form id="newManifestForm" method="dialog">
+      <div class="dialog-head">
+        <span>+ REGISTER INCOMING MANIFEST</span>
+        <button type="button" id="btnCloseDialog" style="background:#141414;color:#F5F4EF;border-color:#F5F4EF;padding:2px 8px;">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-field">
+          <label for="fTruckId">TRUCK / PLATE ID</label>
+          <input id="fTruckId" required value="TRK-914" maxlength="12" />
+        </div>
+        <div class="form-field">
+          <label for="fCarrier">CARRIER / LINE</label>
+          <input id="fCarrier" required value="DB SCHENKER" maxlength="18" />
+        </div>
+        <div class="form-field">
+          <label for="fTemp">CARGO TEMP CLASS</label>
+          <select id="fTemp">
+            <option value="REEFER">REEFER (-18°C)</option>
+            <option value="AMBIENT" selected>AMBIENT (+15°C)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="fPriority">PRIORITY</label>
+          <select id="fPriority">
+            <option value="STD">STANDARD</option>
+            <option value="URGENT">URGENT / EXPRESS</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="fEta">ARRIVAL ETA (06:00–17:00)</label>
+          <input id="fEta" type="time" min="06:00" max="17:00" value="09:30" required />
+        </div>
+        <div class="form-field">
+          <label for="fDwell">DWELL DURATION (MIN)</label>
+          <select id="fDwell">
+            <option value="45">45 MIN</option>
+            <option value="60" selected>60 MIN</option>
+            <option value="75">75 MIN</option>
+            <option value="90">90 MIN</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="fPallets">PALLET COUNT (EUR)</label>
+          <input id="fPallets" type="number" min="4" max="34" value="22" required />
+        </div>
+        <div class="form-field">
+          <label for="fWeight">GROSS LOAD (KG)</label>
+          <input id="fWeight" type="number" min="1500" max="26000" step="100" value="14800" required />
+        </div>
+        <div class="form-field">
+          <label for="fForklifts">FORKLIFTS REQ</label>
+          <select id="fForklifts">
+            <option value="1" selected>1 UNIT</option>
+            <option value="2">2 UNITS</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="fZone">PALLET STAGING ZONE</label>
+          <input id="fZone" required value="ZONE D-12" maxlength="12" />
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" id="btnCancelDialog">CANCEL</button>
+        <button type="submit" class="btn-primary">ADD TO QUEUE</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SHIFT_START = 360; // 06:00 in minutes
+      const SHIFT_END = 1080;  // 18:00 in minutes
+      const SHIFT_SPAN = SHIFT_END - SHIFT_START; // 720 min
+      const NOW_MIN = 495;     // 08:15
+      const MAX_DEPOT_FORKLIFTS = 5;
+
+      const INITIAL_BAYS = [
+        { id: "BAY-01", reefer: true,  tempLabel: "REEFER -20°C", forkliftsAvail: 2, forkliftOnline: true, fltUnit: "FLT-R01/R02", stagingLane: "COLD-A1" },
+        { id: "BAY-02", reefer: true,  tempLabel: "REEFER -18°C", forkliftsAvail: 2, forkliftOnline: true, fltUnit: "FLT-R03/R04", stagingLane: "COLD-A2" },
+        { id: "BAY-03", reefer: false, tempLabel: "AMBIENT DRY",  forkliftsAvail: 2, forkliftOnline: true, fltUnit: "FLT-D01/D02", stagingLane: "DRY-B1" },
+        { id: "BAY-04", reefer: false, tempLabel: "AMBIENT DRY",  forkliftsAvail: 1, forkliftOnline: true, fltUnit: "FLT-D03",     stagingLane: "DRY-B2" },
+        { id: "BAY-05", reefer: true,  tempLabel: "CHILLED +4°C", forkliftsAvail: 1, forkliftOnline: true, fltUnit: "FLT-C01",     stagingLane: "CHILL-C1" },
+        { id: "BAY-06", reefer: false, tempLabel: "HEAVY BULK",   forkliftsAvail: 2, forkliftOnline: true, fltUnit: "FLT-H01/H02", stagingLane: "BULK-D1" }
+      ];
+
+      // Seeded with realistic overlapping arrivals + queued manifests so bottlenecks appear immediately
+      function createInitialState() {
+        return {
+          bays: INITIAL_BAYS.map((b) => ({ ...b })),
+          manifests: [
+            // BAY-01: Intentional overlap between TRK-104 and TRK-118
+            { id: "M-104", truckId: "TRK-104", carrier: "KUEHNE+NAGEL", temp: "REEFER", priority: "URGENT", etaMin: 420, startMin: 420, durationMin: 90, pallets: 28, weightKg: 19400, forkliftsReq: 1, zone: "ZONE C-01", bayId: "BAY-01" },
+            { id: "M-118", truckId: "TRK-118", carrier: "DACHSER COLD", temp: "REEFER", priority: "STD",    etaMin: 480, startMin: 480, durationMin: 75, pallets: 22, weightKg: 15200, forkliftsReq: 1, zone: "ZONE C-02", bayId: "BAY-01" },
+            { id: "M-142", truckId: "TRK-142", carrier: "FRIGO TRANS",  temp: "REEFER", priority: "STD",    etaMin: 720, startMin: 720, durationMin: 90, pallets: 26, weightKg: 17800, forkliftsReq: 1, zone: "ZONE C-04", bayId: "BAY-01" },
+
+            // BAY-02: Light load (low utilization -> great candidate for re-routed reefer)
+            { id: "M-205", truckId: "TRK-205", carrier: "NORDIC FROST", temp: "REEFER", priority: "STD",    etaMin: 600, startMin: 600, durationMin: 60, pallets: 18, weightKg: 12100, forkliftsReq: 1, zone: "ZONE C-03", bayId: "BAY-02" },
+
+            // BAY-03: Intentional overlap between TRK-309 and TRK-312
+            { id: "M-309", truckId: "TRK-309", carrier: "DB SCHENKER",  temp: "AMBIENT", priority: "STD",   etaMin: 540, startMin: 540, durationMin: 90, pallets: 30, weightKg: 21000, forkliftsReq: 2, zone: "ZONE B-04", bayId: "BAY-03" },
+            { id: "M-312", truckId: "TRK-312", carrier: "DHL FREIGHT",  temp: "AMBIENT", priority: "URGENT",etaMin: 600, startMin: 600, durationMin: 75, pallets: 24, weightKg: 16400, forkliftsReq: 1, zone: "ZONE B-02", bayId: "BAY-03" },
+
+            // BAY-04: Intentional overlap between TRK-401 and TRK-408
+            { id: "M-401", truckId: "TRK-401", carrier: "RHENUS LOG",   temp: "AMBIENT", priority: "STD",   etaMin: 750, startMin: 750, durationMin: 90, pallets: 26, weightKg: 17200, forkliftsReq: 1, zone: "ZONE D-01", bayId: "BAY-04" },
+            { id: "M-408", truckId: "TRK-408", carrier: "HELLMANN",     temp: "AMBIENT", priority: "STD",   etaMin: 810, startMin: 810, durationMin: 60, pallets: 16, weightKg: 11300, forkliftsReq: 1, zone: "ZONE D-03", bayId: "BAY-04" },
+
+            // BAY-05 & BAY-06: Low utilization / idle capacity
+            { id: "M-502", truckId: "TRK-502", carrier: "NAGEL GROUP",  temp: "REEFER", priority: "STD",    etaMin: 870, startMin: 870, durationMin: 60, pallets: 20, weightKg: 13600, forkliftsReq: 1, zone: "ZONE C-05", bayId: "BAY-05" },
+            { id: "M-601", truckId: "TRK-601", carrier: "MAERSK INL",   temp: "AMBIENT", priority: "STD",   etaMin: 435, startMin: 435, durationMin: 75, pallets: 32, weightKg: 23500, forkliftsReq: 2, zone: "ZONE H-01", bayId: "BAY-06" },
+
+            // INCOMING QUEUE (UNASSIGNED)
+            { id: "M-701", truckId: "TRK-701", carrier: "FROSTLINE AG", temp: "REEFER", priority: "URGENT", etaMin: 510, startMin: null, durationMin: 75, pallets: 24, weightKg: 16900, forkliftsReq: 1, zone: "ZONE C-06", bayId: null },
+            { id: "M-702", truckId: "TRK-702", carrier: "GEBR. WEISS",  temp: "AMBIENT", priority: "STD",   etaMin: 570, startMin: null, durationMin: 60, pallets: 20, weightKg: 13200, forkliftsReq: 1, zone: "ZONE D-07", bayId: null },
+            { id: "M-703", truckId: "TRK-703", carrier: "DSV ROAD",     temp: "AMBIENT", priority: "URGENT",etaMin: 660, startMin: null, durationMin: 90, pallets: 32, weightKg: 22800, forkliftsReq: 2, zone: "ZONE H-04", bayId: null },
+            { id: "M-704", truckId: "TRK-704", carrier: "ALPINE COLD",  temp: "REEFER", priority: "STD",    etaMin: 690, startMin: null, durationMin: 60, pallets: 18, weightKg: 11800, forkliftsReq: 1, zone: "ZONE C-08", bayId: null },
+            { id: "M-705", truckId: "TRK-705", carrier: "EMONS SPED",   temp: "AMBIENT", priority: "STD",   etaMin: 825, startMin: null, durationMin: 60, pallets: 14, weightKg: 9400,  forkliftsReq: 1, zone: "ZONE B-09", bayId: null }
+          ],
+          filter: "ALL",
+          selectedBayId: "BAY-01",
+          selectedManifestId: null,
+          savedMinutes: 0,
+          savedMeta: "RUN AUTO-BALANCE",
+          dragManifestId: null
+        };
+      }
+
+      let state = createInitialState();
+
+      // DOM REFS
+      const dom = {
+        kpiAssigned: document.getElementById("kpiAssigned"),
+        kpiQueueCount: document.getElementById("kpiQueueCount"),
+        kpiConflictBox: document.getElementById("kpiConflictBox"),
+        kpiConflicts: document.getElementById("kpiConflicts"),
+        kpiConflictMeta: document.getElementById("kpiConflictMeta"),
+        kpiForklifts: document.getElementById("kpiForklifts"),
+        kpiForkliftMeta: document.getElementById("kpiForkliftMeta"),
+        kpiSaved: document.getElementById("kpiSaved"),
+        kpiSavedMeta: document.getElementById("kpiSavedMeta"),
+        statusBadge: document.getElementById("statusBadge"),
+        statusMessage: document.getElementById("statusMessage"),
+        queueBadge: document.getElementById("queueBadge"),
+        manifestQueueList: document.getElementById("manifestQueueList"),
+        timeRuler: document.getElementById("timeRuler"),
+        ganttBody: document.getElementById("ganttBody"),
+        fltPoolChart: document.getElementById("fltPoolChart"),
+        fltPeakTag: document.getElementById("fltPeakTag"),
+        blockInspector: document.getElementById("blockInspector"),
+        inspectorTag: document.getElementById("inspectorTag"),
+        bayTicketTabs: document.getElementById("bayTicketTabs"),
+        thermalTicketContent: document.getElementById("thermalTicketContent"),
+        newManifestDialog: document.getElementById("newManifestDialog"),
+        newManifestForm: document.getElementById("newManifestForm")
+      };
+
+      // TIME FORMAT HELPERS
+      function minToTime(min) {
+        const clamped = Math.max(SHIFT_START, Math.min(SHIFT_END, min));
+        const h = String(Math.floor(clamped / 60)).padStart(2, "0");
+        const m = String(clamped % 60).padStart(2, "0");
+        return `${h}:${m}`;
+      }
+
+      function timeToMin(str) {
+        const [h, m] = str.split(":").map(Number);
+        return h * 60 + m;
+      }
+
+      function setStatus(text, isError = false, badge = "DISPATCH LOG") {
+        dom.statusBadge.textContent = badge;
+        dom.statusBadge.classList.toggle("is-error", isError);
+        dom.statusMessage.textContent = text;
+      }
+
+      // COMPATIBILITY & IDLE CALCULATIONS
+      function isBayCompatible(bay, manifest) {
+        if (!bay.forkliftOnline || bay.forkliftsAvail < manifest.forkliftsReq) {
+          return { ok: false, reason: !bay.forkliftOnline ? "FORKLIFT OFFLINE" : `NEEDS ${manifest.forkliftsReq} FLT` };
+        }
+        if (manifest.temp === "REEFER" && !bay.reefer) {
+          return { ok: false, reason: "NO REEFER UNIT" };
+        }
+        return { ok: true, reason: "COMPATIBLE" };
+      }
+
+      function getBayScheduled(bayId, list = state.manifests) {
+        return list
+          .filter((m) => m.bayId === bayId && m.startMin !== null)
+          .sort((a, b) => a.startMin - b.startMin);
+      }
+
+      function getBayBusyMinutes(bayId, list = state.manifests) {
+        return getBayScheduled(bayId, list).reduce((sum, m) => sum + m.durationMin, 0);
+      }
+
+      function getBayIdleMinutes(bayId, list = state.manifests) {
+        return Math.max(0, SHIFT_SPAN - getBayBusyMinutes(bayId, list));
+      }
+
+      // Detect bay overlaps and forklift concurrency overloads
+      function analyzeSchedule(manifests = state.manifests, bays = state.bays) {
+        const conflictIds = new Set();
+        const overlapZones = []; // { bayId, start, end }
+        let bayOverlapMinutes = 0;
+
+        bays.forEach((bay) => {
+          const items = getBayScheduled(bay.id, manifests);
+          for (let i = 0; i < items.length; i++) {
+            const a = items[i];
+            if (!bay.forkliftOnline || bay.forkliftsAvail < a.forkliftsReq) {
+              conflictIds.add(a.id);
+            }
+            for (let j = i + 1; j < items.length; j++) {
+              const b = items[j];
+              const overlapStart = Math.max(a.startMin, b.startMin);
+              const overlapEnd = Math.min(a.startMin + a.durationMin, b.startMin + b.durationMin);
+              if (overlapEnd > overlapStart) {
+                conflictIds.add(a.id);
+                conflictIds.add(b.id);
+                overlapZones.push({ bayId: bay.id, start: overlapStart, end: overlapEnd });
+                bayOverlapMinutes += overlapEnd - overlapStart;
+              }
+            }
+          }
+        });
+
+        // Depot forklift pool concurrency across 15-min slices
+        let peakForklifts = 0;
+        let forkliftOverloadMinutes = 0;
+        const hourlyPeaks = [];
+        for (let h = 0; h < 12; h++) {
+          const sliceStart = SHIFT_START + h * 60;
+          let maxInHour = 0;
+          for (let t = sliceStart; t < sliceStart + 60; t += 15) {
+            const active = manifests.filter(
+              (m) => m.bayId && m.startMin !== null && t >= m.startMin && t < m.startMin + m.durationMin
+            );
+            const used = active.reduce((s, m) => s + m.forkliftsReq, 0);
+            if (used > maxInHour) maxInHour = used;
+            if (used > peakForklifts) peakForklifts = used;
+            if (used > MAX_DEPOT_FORKLIFTS) {
+              forkliftOverloadMinutes += 15;
+              active.forEach((m) => conflictIds.add(m.id));
+            }
+          }
+          hourlyPeaks.push(maxInHour);
+        }
+
+        return {
+          conflictIds,
+          overlapZones,
+          bayOverlapMinutes,
+          forkliftOverloadMinutes,
+          conflictCount: overlapZones.length + (forkliftOverloadMinutes > 0 ? 1 : 0),
+          peakForklifts,
+          hourlyPeaks
+        };
+      }
+
+      // Check if interval [start, start + dur] is free on bay & within depot forklift pool
+      function isSlotFree(bayId, start, duration, forkliftsReq, manifests, ignoreId = null) {
+        const end = start + duration;
+        if (start < SHIFT_START || end > SHIFT_END) return false;
+
+        const bayItems = manifests.filter(
+          (m) => m.bayId === bayId && m.startMin !== null && m.id !== ignoreId
+        );
+        for (const item of bayItems) {
+          if (Math.max(start, item.startMin) < Math.min(end, item.startMin + item.durationMin)) {
+            return false;
+          }
+        }
+
+        // Check depot forklift pool concurrency in 15-min increments
+        for (let t = start; t < end; t += 15) {
+          const used = manifests
+            .filter((m) => m.bayId && m.startMin !== null && m.id !== ignoreId && t >= m.startMin && t < m.startMin + m.durationMin)
+            .reduce((sum, m) => sum + m.forkliftsReq, 0);
+          if (used + forkliftsReq > MAX_DEPOT_FORKLIFTS) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function findEarliestSlotOnBay(bayId, manifest, manifests) {
+        const startMin = Math.max(SHIFT_START, manifest.etaMin);
+        for (let t = startMin; t + manifest.durationMin <= SHIFT_END; t += 15) {
+          if (isSlotFree(bayId, t, manifest.durationMin, manifest.forkliftsReq, manifests, manifest.id)) {
+            return t;
+          }
+        }
+        // Fallback earlier in shift only if ETA slot was full near end of shift
+        for (let t = SHIFT_START; t < startMin; t += 15) {
+          if (isSlotFree(bayId, t, manifest.durationMin, manifest.forkliftsReq, manifests, manifest.id)) {
+            return t;
+          }
+        }
+        return null;
+      }
+
+      // Auto-assign to the lowest-idle compatible bay (most idle minutes / least utilized)
+      function autoAssignManifest(manifestId) {
+        const m = state.manifests.find((item) => item.id === manifestId);
+        if (!m) return;
+
+        const candidates = [];
+        for (const bay of state.bays) {
+          const compat = isBayCompatible(bay, m);
+          if (!compat.ok) continue;
+
+          const slot = findEarliestSlotOnBay(bay.id, m, state.manifests);
+          if (slot === null) continue;
+
+          const busyMin = getBayBusyMinutes(bay.id);
+          const delayMin = Math.max(0, slot - m.etaMin);
+          // Preserve dedicated reefer bays for reefer cargo when an ambient bay has comparable capacity
+          const reeferPenalty = (m.temp === "AMBIENT" && bay.reefer) ? 180 : 0;
+          const score = delayMin * 4 + busyMin + reeferPenalty;
+          candidates.push({ bay, slot, busyMin, delayMin, score });
+        }
+
+        if (candidates.length === 0) {
+          setStatus(`NO COMPATIBLE SLOT AVAILABLE FOR ${m.truckId} (${m.temp}, ${m.forkliftsReq} FLT). CHECK FORKLIFT STATUS.`, true, "ROUTING BLOCKED");
+          return;
+        }
+
+        candidates.sort((a, b) => a.score - b.score || a.busyMin - b.busyMin);
+        const best = candidates[0];
+        m.bayId = best.bay.id;
+        m.startMin = best.slot;
+        state.selectedBayId = best.bay.id;
+        state.selectedManifestId = m.id;
+
+        const idleBefore = getBayIdleMinutes(best.bay.id) + m.durationMin;
+        setStatus(
+          `ROUTED ${m.truckId} → ${best.bay.id} @ ${minToTime(best.slot)} (LOWEST-IDLE COMPATIBLE BAY: ${idleBefore}m IDLE FREE, ${best.bay.forkliftsAvail} FLT AVAIL).`,
+          false,
+          "AUTO-ASSIGNED"
+        );
+        renderAll();
+      }
+
+      // ONE-CLICK AUTO-BALANCE QUEUE ENGINE
+      function runAutoBalance() {
+        const beforeAnalysis = analyzeSchedule(state.manifests, state.bays);
+        const queuedBefore = state.manifests.filter((m) => !m.bayId);
+
+        // Baseline penalty: existing overlap wait + forklift overload wait + naive queue delay
+        const naiveQueueDelay = queuedBefore.reduce((acc, m, idx) => acc + (idx % 2 === 0 ? 30 : 45), 0);
+        const baselinePenalty = beforeAnalysis.bayOverlapMinutes + beforeAnalysis.forkliftOverloadMinutes + naiveQueueDelay;
+
+        // Work on a deep clone to build conflict-free balanced schedule
+        const working = state.manifests.map((m) => ({ ...m }));
+
+        // Keep earliest non-conflicting scheduled anchors, detach conflicted & queued items for optimal re-routing
+        const toRoute = [];
+        state.bays.forEach((bay) => {
+          const bayItems = working
+            .filter((m) => m.bayId === bay.id && m.startMin !== null)
+            .sort((a, b) => a.startMin - b.startMin || (a.priority === "URGENT" ? -1 : 1));
+
+          let lastEnd = -1;
+          for (const item of bayItems) {
+            const compat = isBayCompatible(bay, item);
+            const overlapsBay = item.startMin < lastEnd;
+            // Also check forklift pool at item's current window against already-accepted items
+            const acceptedSoFar = working.filter((x) => x.bayId !== null && x.startMin !== null && !toRoute.includes(x));
+            let fltConflict = false;
+            for (let t = item.startMin; t < item.startMin + item.durationMin; t += 15) {
+              const used = acceptedSoFar
+                .filter((x) => x.id !== item.id && t >= x.startMin && t < x.startMin + x.durationMin)
+                .reduce((s, x) => s + x.forkliftsReq, 0);
+              if (used > MAX_DEPOT_FORKLIFTS) {
+                fltConflict = true;
+                break;
+              }
+            }
+
+            if (!compat.ok || overlapsBay || fltConflict) {
+              item.bayId = null;
+              item.startMin = null;
+              toRoute.push(item);
+            } else {
+              lastEnd = item.startMin + item.durationMin;
+            }
+          }
+        });
+
+        // Add previously queued manifests
+        working.filter((m) => m.bayId === null).forEach((m) => {
+          if (!toRoute.includes(m)) toRoute.push(m);
+        });
+
+        // Sort re-routed + queued items: URGENT first, then REEFER (constrained resource), then earliest ETA
+        toRoute.sort((a, b) => {
+          if (a.priority !== b.priority) return a.priority === "URGENT" ? -1 : 1;
+          if (a.temp !== b.temp) return a.temp === "REEFER" ? -1 : 1;
+          return a.etaMin - b.etaMin;
+        });
+
+        let reroutedCount = 0;
+        let totalShiftDelay = 0;
+
+        for (const item of toRoute) {
+          const candidates = [];
+          for (const bay of state.bays) {
+            const compat = isBayCompatible(bay, item);
+            if (!compat.ok) continue;
+
+            const slot = findEarliestSlotOnBay(bay.id, item, working);
+            if (slot === null) continue;
+
+            const busyMin = getBayBusyMinutes(bay.id, working);
+            const delayMin = Math.max(0, slot - item.etaMin);
+            const reeferPenalty = (item.temp === "AMBIENT" && bay.reefer) ? 150 : 0;
+            const score = delayMin * 4 + busyMin + reeferPenalty;
+            candidates.push({ bay, slot, busyMin, delayMin, score });
+          }
+
+          if (candidates.length > 0) {
+            candidates.sort((a, b) => a.score - b.score || a.busyMin - b.busyMin);
+            const best = candidates[0];
+            item.bayId = best.bay.id;
+            item.startMin = best.slot;
+            reroutedCount++;
+            totalShiftDelay += best.delayMin;
+          }
+        }
+
+        state.manifests = working;
+        const afterAnalysis = analyzeSchedule(state.manifests, state.bays);
+
+        // Saved turnaround minutes = conflict wait eliminated + parallel queue wait eliminated - residual shift delay
+        const rawSaved = Math.max(0, baselinePenalty - afterAnalysis.bayOverlapMinutes - afterAnalysis.forkliftOverloadMinutes - Math.round(totalShiftDelay * 0.4));
+        const saved = rawSaved > 0 ? rawSaved : (reroutedCount > 0 ? reroutedCount * 20 : 0);
+        state.savedMinutes += saved;
+        state.savedMeta = `${beforeAnalysis.conflictCount} OVERLAPS RESOLVED`;
+
+        setStatus(
+          `AUTO-BALANCE COMPLETE: RESOLVED ${beforeAnalysis.conflictCount} BOTTLENECK(S), ROUTED ${reroutedCount} MANIFEST(S) TO LOWEST-IDLE BAYS. SAVED ${saved} TURNAROUND MIN.`,
+          afterAnalysis.conflictCount > 0,
+          "BALANCED"
+        );
+        renderAll();
+      }
+
+      // CUSTOM INLINE SVG BARCODE GENERATOR (CODE-128 STYLE DETERMINISTIC BARS)
+      function buildBarcodeSVG(codeStr) {
+        const bars = [];
+        let x = 4;
+        // Start guard
+        bars.push(`<rect x="${x}" y="2" width="2" height="38" fill="#141414" />`); x += 4;
+        bars.push(`<rect x="${x}" y="2" width="1" height="38" fill="#141414" />`); x += 3;
+
+        for (let i = 0; i < codeStr.length; i++) {
+          const code = codeStr.charCodeAt(i);
+          for (let bit = 0; bit < 4; bit++) {
+            const w = ((code >> bit) & 1) ? 3 : 1.5;
+            bars.push(`<rect x="${x.toFixed(1)}" y="2" width="${w}" height="34" fill="#141414" />`);
+            const gap = ((code >> (bit + 2)) & 1) ? 2.5 : 1.5;
+            x += w + gap;
+          }
+        }
+
+        // Stop guard
+        bars.push(`<rect x="${x.toFixed(1)}" y="2" width="1" height="38" fill="#141414" />`); x += 3;
+        bars.push(`<rect x="${x.toFixed(1)}" y="2" width="2.5" height="38" fill="#141414" />`); x += 6;
+
+        return `<svg viewBox="0 0 ${Math.ceil(x)} 42" width="100%" height="42" preserveAspectRatio="none" aria-label="Barcode ${codeStr}">${bars.join("")}</svg>`;
+      }
+
+      // CUSTOM INLINE SVG 2D ROUTING MATRIX
+      function buildDataMatrixSVG(seedStr) {
+        const cells = [];
+        const size = 8;
+        let hash = 2166136261;
+        for (let i = 0; i < seedStr.length; i++) {
+          hash ^= seedStr.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const border = r === size - 1 || c === 0 || (r === 0 && c % 2 === 0) || (c === size - 1 && r % 2 === 1);
+            const bit = ((hash >> ((r * size + c) % 24)) & 1) === 1;
+            if (border || bit) {
+              cells.push(`<rect x="${c * 6}" y="${r * 6}" width="6" height="6" fill="#141414" />`);
+            }
+          }
+        }
+        return `<svg width="48" height="48" viewBox="0 0 48 48" aria-label="2D Routing Stamp">${cells.join("")}</svg>`;
+      }
+
+      // RENDER FUNCTIONS
+      function renderKPIs(analysis) {
+        const assigned = state.manifests.filter((m) => m.bayId !== null);
+        const queued = state.manifests.filter((m) => m.bayId === null);
+
+        dom.kpiAssigned.textContent = `${assigned.length} / ${state.manifests.length}`;
+        dom.kpiQueueCount.textContent = `${queued.length} IN QUEUE`;
+
+        dom.kpiConflicts.textContent = String(analysis.conflictCount);
+        dom.kpiConflictBox.classList.toggle("is-alert", analysis.conflictCount > 0);
+        dom.kpiConflictMeta.textContent = analysis.conflictCount > 0
+          ? `${analysis.bayOverlapMinutes}m BAY OVERLAP`
+          : "ZERO CONFLICTS";
+
+        dom.kpiForklifts.textContent = `${analysis.peakForklifts} / ${MAX_DEPOT_FORKLIFTS}`;
+        dom.kpiForkliftMeta.textContent = analysis.peakForklifts > MAX_DEPOT_FORKLIFTS
+          ? "OVER POOL CAPACITY"
+          : "WITHIN POOL LIMIT";
+
+        dom.kpiSaved.textContent = `+${state.savedMinutes} MIN`;
+        dom.kpiSavedMeta.textContent = state.savedMeta;
+      }
+
+      function renderQueue() {
+        const queued = state.manifests.filter((m) => m.bayId === null);
+        dom.queueBadge.textContent = `${queued.length} MANIFEST${queued.length === 1 ? "" : "S"}`;
+
+        const filtered = queued.filter((m) => {
+          if (state.filter === "REEFER") return m.temp === "REEFER";
+          if (state.filter === "AMBIENT") return m.temp === "AMBIENT";
+          if (state.filter === "URGENT") return m.priority === "URGENT";
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          dom.manifestQueueList.innerHTML = `
+            <div class="queue-empty">
+              <strong>QUEUE CLEAR</strong><br/>
+              No unscheduled manifests match "${state.filter}". Add a new manifest or inspect bay timelines.
+            </div>`;
+          return;
+        }
+
+        dom.manifestQueueList.innerHTML = filtered.map((m) => `
+          <article class="manifest-card ${m.priority === "URGENT" ? "is-urgent" : ""}" draggable="true" data-manifest-id="${m.id}">
+            <div class="manifest-top">
+              <span class="truck-id">${m.truckId}</span>
+              <div class="badge-row">
+                ${m.priority === "URGENT" ? '<span class="badge badge-urgent">URGENT</span>' : ""}
+                <span class="badge ${m.temp === "REEFER" ? "badge-reefer" : "badge-ambient"}">${m.temp}</span>
+              </div>
+            </div>
+            <div class="manifest-grid">
+              <div class="manifest-field"><span>CARRIER</span>${m.carrier}</div>
+              <div class="manifest-field"><span>ETA / DWELL</span>${minToTime(m.etaMin)} / ${m.durationMin}m</div>
+              <div class="manifest-field"><span>LOAD / PLT</span>${m.weightKg.toLocaleString()} KG / ${m.pallets} PLT</div>
+              <div class="manifest-field"><span>FLT / ZONE</span>${m.forkliftsReq} FLT / ${m.zone}</div>
+            </div>
+            <div class="manifest-actions">
+              <button type="button" class="btn-assign" data-action="auto-assign" data-id="${m.id}">
+                AUTO-ASSIGN LOWEST-IDLE BAY →
+              </button>
+            </div>
+          </article>
+        `).join("");
+
+        dom.manifestQueueList.querySelectorAll(".manifest-card").forEach((card) => {
+          const id = card.dataset.manifestId;
+          card.addEventListener("click", (e) => {
+            if (e.target.closest("[data-action='auto-assign']")) return;
+            autoAssignManifest(id);
+          });
+          card.addEventListener("dragstart", (e) => {
+            state.dragManifestId = id;
+            card.classList.add("is-dragging");
+            e.dataTransfer.setData("text/plain", id);
+            highlightCompatibleBays(id);
+          });
+          card.addEventListener("dragend", () => {
+            card.classList.remove("is-dragging");
+            state.dragManifestId = null;
+            clearBayHighlights();
+          });
+        });
+
+        dom.manifestQueueList.querySelectorAll("[data-action='auto-assign']").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            autoAssignManifest(btn.dataset.id);
+          });
+        });
+      }
+
+      function highlightCompatibleBays(manifestId) {
+        const m = state.manifests.find((x) => x.id === manifestId);
+        if (!m) return;
+        document.querySelectorAll(".bay-row").forEach((row) => {
+          const bay = state.bays.find((b) => b.id === row.dataset.bayId);
+          const compat = isBayCompatible(bay, m);
+          row.classList.toggle("drop-compatible", compat.ok);
+          row.classList.toggle("drop-incompatible", !compat.ok);
+        });
+      }
+
+      function clearBayHighlights() {
+        document.querySelectorAll(".bay-row").forEach((row) => {
+          row.classList.remove("drop-compatible", "drop-incompatible");
+        });
+      }
+
+      function renderRuler() {
+        if (dom.timeRuler.children.length > 0) return;
+        const ticks = [];
+        for (let h = 6; h < 18; h++) {
+          ticks.push(`<div class="time-tick">${String(h).padStart(2, "0")}:00</div>`);
+        }
+        dom.timeRuler.innerHTML = ticks.join("");
+      }
+
+      function renderGantt(analysis) {
+        const nowPct = ((NOW_MIN - SHIFT_START) / SHIFT_SPAN) * 100;
+
+        dom.ganttBody.innerHTML = state.bays.map((bay) => {
+          const busy = getBayBusyMinutes(bay.id);
+          const idle = getBayIdleMinutes(bay.id);
+          const util = Math.round((busy / SHIFT_SPAN) * 100);
+          const items = getBayScheduled(bay.id);
+          const overlaps = analysis.overlapZones.filter((z) => z.bayId === bay.id);
+
+          const blocksHtml = items.map((m) => {
+            const leftPct = ((m.startMin - SHIFT_START) / SHIFT_SPAN) * 100;
+            const widthPct = (m.durationMin / SHIFT_SPAN) * 100;
+            const isConflict = analysis.conflictIds.has(m.id);
+            const isSelected = state.selectedManifestId === m.id;
+            return `
+              <div class="gantt-block ${m.temp === "REEFER" ? "is-reefer" : ""} ${isConflict ? "is-conflict" : ""} ${isSelected ? "is-selected" : ""}"
+                   style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;"
+                   draggable="true"
+                   data-block-id="${m.id}"
+                   title="${m.truckId} (${m.carrier}) ${minToTime(m.startMin)}-${minToTime(m.startMin + m.durationMin)} | ${m.pallets} PLT | ${m.weightKg}kg">
+                <div class="block-top">
+                  <span>${isConflict ? "⚠ " : ""}${m.truckId}</span>
+                  <span>${minToTime(m.startMin)}</span>
+                </div>
+                <div class="block-sub">${m.pallets}P · ${m.forkliftsReq}FLT · ${m.zone}</div>
+              </div>
+            `;
+          }).join("");
+
+          const stripesHtml = overlaps.map((z) => {
+            const leftPct = ((z.start - SHIFT_START) / SHIFT_SPAN) * 100;
+            const widthPct = ((z.end - z.start) / SHIFT_SPAN) * 100;
+            return `<div class="conflict-stripe" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;"></div>`;
+          }).join("");
+
+          return `
+            <div class="bay-row ${state.selectedBayId === bay.id ? "is-selected" : ""}" data-bay-id="${bay.id}">
+              <div class="bay-meta" data-select-bay="${bay.id}">
+                <div class="bay-meta-top">
+                  <span class="bay-name">${bay.id}</span>
+                  <span class="badge ${bay.reefer ? "badge-reefer" : "badge-ambient"}">${bay.tempLabel}</span>
+                </div>
+                <div class="bay-stats">
+                  <span>UTIL ${util}%</span>
+                  <span>IDLE ${idle}m</span>
+                </div>
+                <div class="bay-flt-row">
+                  <span style="font-size:9px;">${bay.fltUnit}</span>
+                  <button type="button" class="flt-toggle ${bay.forkliftOnline ? "" : "is-offline"}" data-toggle-flt="${bay.id}">
+                    ${bay.forkliftOnline ? `${bay.forkliftsAvail} FLT ON` : "FLT OFFLINE"}
+                  </button>
+                </div>
+              </div>
+              <div class="bay-track" data-drop-bay="${bay.id}">
+                <div class="now-line" style="left:${nowPct.toFixed(2)}%;"></div>
+                ${bay.id === "BAY-01" ? `<div class="now-label" style="left:${nowPct.toFixed(2)}%;">08:15</div>` : ""}
+                ${stripesHtml}
+                ${blocksHtml}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        // Wire bay selection & forklift toggles
+        dom.ganttBody.querySelectorAll("[data-select-bay]").forEach((el) => {
+          el.addEventListener("click", (e) => {
+            if (e.target.closest("[data-toggle-flt]")) return;
+            state.selectedBayId = el.dataset.selectBay;
+            renderAll();
+          });
+        });
+
+        dom.ganttBody.querySelectorAll("[data-toggle-flt]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const bay = state.bays.find((b) => b.id === btn.dataset.toggleFlt);
+            if (!bay) return;
+            bay.forkliftOnline = !bay.forkliftOnline;
+            setStatus(
+              `${bay.id} FORKLIFT UNIT (${bay.fltUnit}) SET TO ${bay.forkliftOnline ? "ONLINE" : "MAINTENANCE / OFFLINE"}.`,
+              !bay.forkliftOnline,
+              "FORKLIFT STATE"
+            );
+            renderAll();
+          });
+        });
+
+        // Wire drag-and-drop onto bay tracks
+        dom.ganttBody.querySelectorAll("[data-drop-bay]").forEach((track) => {
+          track.addEventListener("dragover", (e) => {
+            e.preventDefault();
+          });
+          track.addEventListener("drop", (e) => {
+            e.preventDefault();
+            clearBayHighlights();
+            const manifestId = e.dataTransfer.getData("text/plain") || state.dragManifestId;
+            const m = state.manifests.find((x) => x.id === manifestId);
+            const bay = state.bays.find((b) => b.id === track.dataset.dropBay);
+            if (!m || !bay) return;
+
+            const compat = isBayCompatible(bay, m);
+            if (!compat.ok) {
+              setStatus(`DROP BLOCKED: ${m.truckId} CANNOT USE ${bay.id} (${compat.reason}).`, true, "COMPATIBILITY ERROR");
+              return;
+            }
+
+            // Compute dropped start time snapped to 15-min grid
+            const rect = track.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const rawMin = SHIFT_START + Math.round((ratio * SHIFT_SPAN) / 15) * 15;
+            const snapped = Math.max(SHIFT_START, Math.min(SHIFT_END - m.durationMin, rawMin));
+
+            m.bayId = bay.id;
+            m.startMin = snapped;
+            state.selectedBayId = bay.id;
+            state.selectedManifestId = m.id;
+            setStatus(`ASSIGNED ${m.truckId} TO ${bay.id} AT ${minToTime(snapped)}–${minToTime(snapped + m.durationMin)}.`, false, "MANUAL ROUTE");
+            renderAll();
+          });
+        });
+
+        // Wire block dragging & clicking
+        dom.ganttBody.querySelectorAll("[data-block-id]").forEach((block) => {
+          const id = block.dataset.blockId;
+          block.addEventListener("dragstart", (e) => {
+            state.dragManifestId = id;
+            e.dataTransfer.setData("text/plain", id);
+            highlightCompatibleBays(id);
+          });
+          block.addEventListener("dragend", () => {
+            state.dragManifestId = null;
+            clearBayHighlights();
+          });
+          block.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const m = state.manifests.find((x) => x.id === id);
+            if (!m) return;
+            state.selectedManifestId = m.id;
+            state.selectedBayId = m.bayId;
+            renderAll();
+          });
+        });
+      }
+
+      function renderForkliftChart(analysis) {
+        dom.fltPeakTag.textContent = `PEAK: ${analysis.peakForklifts}/${MAX_DEPOT_FORKLIFTS}`;
+        dom.fltPeakTag.style.background = analysis.peakForklifts > MAX_DEPOT_FORKLIFTS ? "var(--vermilion)" : "var(--stock)";
+        dom.fltPeakTag.style.color = analysis.peakForklifts > MAX_DEPOT_FORKLIFTS ? "var(--stock)" : "var(--ink)";
+
+        dom.fltPoolChart.innerHTML = analysis.hourlyPeaks.map((val, idx) => {
+          const hPct = Math.min(100, Math.round((val / Math.max(MAX_DEPOT_FORKLIFTS + 1, 6)) * 100));
+          const cls = val > MAX_DEPOT_FORKLIFTS ? "is-over" : (val >= MAX_DEPOT_FORKLIFTS - 1 ? "is-high" : "");
+          return `
+            <div class="flt-bar-col" title="${String(6 + idx).padStart(2, "0")}:00 PEAK: ${val} FORKLIFTS">
+              <div class="flt-bar-fill ${cls}" style="height:${Math.max(6, hPct)}%;"></div>
+              <span class="flt-bar-lbl">${String(6 + idx).padStart(2, "0")}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderInspector() {
+        const m = state.manifests.find((x) => x.id === state.selectedManifestId && x.bayId !== null);
+        if (!m) {
+          dom.inspectorTag.textContent = "NONE";
+          dom.blockInspector.className = "inspector-empty";
+          dom.blockInspector.textContent = "Click any scheduled truck block on the Gantt timeline to shift time, unassign to queue, or inspect pallet zone.";
+          return;
+        }
+
+        dom.inspectorTag.textContent = `${m.truckId} @ ${m.bayId}`;
+        dom.blockInspector.className = "";
+        dom.blockInspector.innerHTML = `
+          <div style="font-size:11px;">
+            <strong>${m.carrier}</strong> · ${minToTime(m.startMin)}–${minToTime(m.startMin + m.durationMin)} (${m.durationMin}m)<br/>
+            ${m.pallets} EUR PALLETS · ${m.weightKg.toLocaleString()} KG · ${m.temp} · ${m.forkliftsReq} FLT → <strong>${m.zone}</strong>
+          </div>
+          <div class="inspector-controls">
+            <button type="button" id="btnShiftBack">← -15M</button>
+            <button type="button" id="btnShiftFwd">+15M →</button>
+            <button type="button" class="btn-danger" id="btnUnassign">RETURN TO QUEUE</button>
+          </div>
+        `;
+
+        document.getElementById("btnShiftBack").addEventListener("click", () => {
+          m.startMin = Math.max(SHIFT_START, m.startMin - 15);
+          renderAll();
+        });
+        document.getElementById("btnShiftFwd").addEventListener("click", () => {
+          m.startMin = Math.min(SHIFT_END - m.durationMin, m.startMin + 15);
+          renderAll();
+        });
+        document.getElementById("btnUnassign").addEventListener("click", () => {
+          const prevBay = m.bayId;
+          m.bayId = null;
+          m.startMin = null;
+          state.selectedManifestId = null;
+          setStatus(`UNASSIGNED ${m.truckId} FROM ${prevBay} BACK TO INCOMING QUEUE.`, false, "UNASSIGNED");
+          renderAll();
+        });
+      }
+
+      function renderThermalTicket(analysis) {
+        // Bay tabs
+        dom.bayTicketTabs.innerHTML = state.bays.map((bay) => {
+          const hasConflict = getBayScheduled(bay.id).some((m) => analysis.conflictIds.has(m.id));
+          return `
+            <button type="button" class="bay-tab ${state.selectedBayId === bay.id ? "is-active" : ""} ${hasConflict ? "has-conflict" : ""}" data-tab-bay="${bay.id}">
+              ${bay.id.replace("BAY-", "B")}
+            </button>
+          `;
+        }).join("");
+
+        dom.bayTicketTabs.querySelectorAll("[data-tab-bay]").forEach((tab) => {
+          tab.addEventListener("click", () => {
+            state.selectedBayId = tab.dataset.tabBay;
+            renderAll();
+          });
+        });
+
+        const bay = state.bays.find((b) => b.id === state.selectedBayId) || state.bays[0];
+        const scheduled = getBayScheduled(bay.id);
+        const totalPallets = scheduled.reduce((s, m) => s + m.pallets, 0);
+        const totalKg = scheduled.reduce((s, m) => s + m.weightKg, 0);
+        const busyMin = getBayBusyMinutes(bay.id);
+        const util = Math.round((busyMin / SHIFT_SPAN) * 100);
+        const hasBayConflict = scheduled.some((m) => analysis.conflictIds.has(m.id));
+        const dispatchCode = `DS-${bay.id}-04-${String(scheduled.length).padStart(2, "0")}${String(totalPallets).padStart(3, "0")}`;
+
+        const rowsHtml = scheduled.length > 0
+          ? scheduled.map((m) => `
+              <tr>
+                <td><strong>${m.truckId}</strong><br/><span style="font-size:8px;">${m.carrier}</span></td>
+                <td>${minToTime(m.startMin)}–${minToTime(m.startMin + m.durationMin)}</td>
+                <td>${m.pallets}P / ${(m.weightKg / 1000).toFixed(1)}t</td>
+                <td>${m.zone}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="4" style="text-align:center;padding:10px;color:#525049;">NO TRUCKS ASSIGNED TO ${bay.id}</td></tr>`;
+
+        dom.thermalTicketContent.innerHTML = `
+          <div class="ticket-head">
+            <div>
+              <div style="font-size:9px;font-weight:700;letter-spacing:0.08em;">THERMAL DISPATCH MANIFEST // DEPOT-04</div>
+              <div class="ticket-bay">${bay.id}</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge ${hasBayConflict ? "badge-urgent" : "badge-reefer"}">
+                ${hasBayConflict ? "CONFLICT ALERT" : "CLEAR DISPATCH"}
+              </span>
+              <div style="font-size:9px;margin-top:4px;">DATE: 2026-12-06</div>
+            </div>
+          </div>
+
+          <div class="ticket-meta-grid">
+            <div class="ticket-cell"><span>CLIMATE SPEC</span><strong>${bay.tempLabel}</strong></div>
+            <div class="ticket-cell"><span>FORKLIFT UNIT</span><strong>${bay.forkliftOnline ? bay.fltUnit : "OFFLINE (MAINT)"}</strong></div>
+            <div class="ticket-cell"><span>STAGING LANE</span><strong>${bay.stagingLane}</strong></div>
+            <div class="ticket-cell"><span>BAY UTILIZATION</span><strong>${util}% (${busyMin}m / ${SHIFT_SPAN}m)</strong></div>
+            <div class="ticket-cell"><span>TOTAL PALLETS</span><strong>${totalPallets} EUR PLT</strong></div>
+            <div class="ticket-cell"><span>GROSS TONNAGE</span><strong>${totalKg.toLocaleString()} KG</strong></div>
+          </div>
+
+          <table class="ticket-table">
+            <thead>
+              <tr>
+                <th>TRUCK / LINE</th>
+                <th>SLOT</th>
+                <th>LOAD</th>
+                <th>PALLET ROUTE</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <div class="ticket-barcode-box">
+            <div>
+              ${buildBarcodeSVG(dispatchCode)}
+              <div class="barcode-caption">*${dispatchCode}*</div>
+            </div>
+            <div>
+              ${buildDataMatrixSVG(dispatchCode + bay.stagingLane)}
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:9px;border-top:1px solid #141414;padding-top:5px;margin-top:6px;">
+            <span>SUPERVISOR SIGN: ______________</span>
+            <span>GATE SEAL: OK [ ]</span>
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        const analysis = analyzeSchedule(state.manifests, state.bays);
+        renderKPIs(analysis);
+        renderQueue();
+        renderRuler();
+        renderGantt(analysis);
+        renderForkliftChart(analysis);
+        renderInspector();
+        renderThermalTicket(analysis);
+      }
+
+      // EVENT BINDINGS
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+          renderQueue();
+        });
+      });
+
+      document.getElementById("btnAutoBalance").addEventListener("click", runAutoBalance);
+
+      document.getElementById("btnResetShift").addEventListener("click", () => {
+        state = createInitialState();
+        setStatus("SHIFT 06:00–18:00 RESET TO INITIAL MANIFEST SCHEDULE WITH BOTTLENECKS.", false, "SHIFT RESET");
+        renderAll();
+      });
+
+      document.getElementById("btnPrintTicket").addEventListener("click", () => {
+        window.print();
+      });
+
+      document.getElementById("btnNextBayTicket").addEventListener("click", () => {
+        const idx = state.bays.findIndex((b) => b.id === state.selectedBayId);
+        const next = state.bays[(idx + 1) % state.bays.length];
+        state.selectedBayId = next.id;
+        renderAll();
+      });
+
+      // NEW MANIFEST MODAL
+      document.getElementById("btnNewManifest").addEventListener("click", () => {
+        dom.newManifestDialog.showModal();
+      });
+      document.getElementById("btnCloseDialog").addEventListener("click", () => dom.newManifestDialog.close());
+      document.getElementById("btnCancelDialog").addEventListener("click", () => dom.newManifestDialog.close());
+
+      dom.newManifestForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const truckId = document.getElementById("fTruckId").value.trim().toUpperCase();
+        const carrier = document.getElementById("fCarrier").value.trim().toUpperCase();
+        const temp = document.getElementById("fTemp").value;
+        const priority = document.getElementById("fPriority").value;
+        const etaMin = timeToMin(document.getElementById("fEta").value);
+        const durationMin = Number(document.getElementById("fDwell").value);
+        const pallets = Number(document.getElementById("fPallets").value);
+        const weightKg = Number(document.getElementById("fWeight").value);
+        const forkliftsReq = Number(document.getElementById("fForklifts").value);
+        const zone = document.getElementById("fZone").value.trim().toUpperCase();
+
+        const newId = "M-" + Math.floor(1000 + Math.random() * 9000);
+        state.manifests.push({
+          id: newId,
+          truckId,
+          carrier,
+          temp,
+          priority,
+          etaMin,
+          startMin: null,
+          durationMin,
+          pallets,
+          weightKg,
+          forkliftsReq,
+          zone,
+          bayId: null
+        });
+
+        dom.newManifestDialog.close();
+        setStatus(`REGISTERED ${truckId} (${temp}, ${pallets} PLT, ETA ${minToTime(etaMin)}) TO INCOMING QUEUE.`, false, "MANIFEST ADDED");
+        renderAll();
+      });
+
+      // INITIAL RENDER
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
